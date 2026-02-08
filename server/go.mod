@@ -3,6 +3,7 @@ module github.com/stock-brokerage/server
 go 1.21
 
 require (
+	github.com/golang-jwt/jwt/v5 v5.2.0
 	github.com/google/uuid v1.5.0
 	github.com/gorilla/websocket v1.5.1
 	github.com/nats-io/nats.go v1.31.0
