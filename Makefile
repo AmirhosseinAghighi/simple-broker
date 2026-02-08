@@ -1,4 +1,4 @@
-.PHONY: proto docker-up docker-down lint install-hooks
+.PHONY: proto docker-up docker-down lint install-hooks test
 
 # Generate Go from protos. Requires: protoc, protoc-gen-go, protoc-gen-go-grpc
 # go install google.golang.org/protobuf/cmd/protoc-gen-go@latest
@@ -27,6 +27,12 @@ lint:
 	@echo "Running lint..."
 	@cd server && go vet ./...
 	@echo "Lint OK."
+
+# Run all tests.
+test:
+	@echo "Running tests..."
+	@cd server && go test ./... -count=1
+	@echo "Tests OK."
 
 # Install git pre-commit hook that runs make lint (blocks commit on failure).
 install-hooks:
