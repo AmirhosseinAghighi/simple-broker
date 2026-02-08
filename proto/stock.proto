@@ -1,0 +1,50 @@
+syntax = "proto3";
+
+package stockbroker.stock;
+
+option go_package = "github.com/stock-brokerage/proto/gen/go/stock;stock";
+
+// Stock represents a tradeable asset (symbol, price, volume).
+message Stock {
+  string symbol = 1;
+  string name = 2;
+  string currency = 3;
+  double last_price = 4;
+  double change_24h = 5;
+  double volume_24h = 6;
+  int64 updated_at = 7;
+}
+
+// Request/response for listing and fetching stocks (Product/Market data).
+message ListStocksRequest {
+  int32 page = 1;
+  int32 page_size = 2;
+  string symbol_filter = 3;
+}
+
+message ListStocksResponse {
+  repeated Stock stocks = 1;
+  int32 total_count = 2;
+}
+
+message GetStockRequest {
+  string symbol = 1;
+}
+
+message GetStockResponse {
+  Stock stock = 1;
+}
+
+// Stream of price updates for live ticker (optional server stream).
+message PriceUpdate {
+  string symbol = 1;
+  double price = 2;
+  int64 timestamp = 3;
+}
+
+// StockService: product/market data and live prices.
+service StockService {
+  rpc ListStocks(ListStocksRequest) returns (ListStocksResponse);
+  rpc GetStock(GetStockRequest) returns (GetStockResponse);
+  rpc StreamPrices(GetStockRequest) returns (stream PriceUpdate);
+}

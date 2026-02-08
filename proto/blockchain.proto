@@ -1,0 +1,45 @@
+syntax = "proto3";
+
+package stockbroker.blockchain;
+
+option go_package = "github.com/stock-brokerage/proto/gen/go/blockchain;blockchain";
+
+// Record written to the simulated private ledger (per match/trade).
+message LedgerRecord {
+  string block_id = 1;
+  string previous_hash = 2;
+  int64 timestamp = 3;
+  string trade_id = 4;
+  string symbol = 5;
+  string buyer_user_id = 6;
+  string seller_user_id = 7;
+  double quantity = 8;
+  double price = 9;
+  string payload_hash = 10;
+}
+
+message AppendBlockRequest {
+  LedgerRecord record = 1;
+}
+
+message AppendBlockResponse {
+  string block_id = 1;
+  string hash = 2;
+  bool success = 3;
+  string error_message = 4;
+}
+
+message GetChainRequest {
+  int32 from_index = 1;
+  int32 limit = 2;
+}
+
+message GetChainResponse {
+  repeated LedgerRecord blocks = 1;
+  int32 total_blocks = 2;
+}
+
+service BlockchainService {
+  rpc AppendBlock(AppendBlockRequest) returns (AppendBlockResponse);
+  rpc GetChain(GetChainRequest) returns (GetChainResponse);
+}

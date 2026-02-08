@@ -1,0 +1,71 @@
+syntax = "proto3";
+
+package stockbroker.user;
+
+option go_package = "github.com/stock-brokerage/proto/gen/go/user;user";
+
+// User as stored by User Service.
+message User {
+  string user_id = 1;
+  string wallet_address = 2;
+  string email = 3;
+  string created_at = 4;
+}
+
+// Mock EIP-4361: message that the client signs (SIWE format).
+message SignInMessage {
+  string domain = 1;
+  string address = 2;
+  string statement = 3;
+  string nonce = 4;
+  string issued_at = 5;
+  string expiration_time = 6;
+}
+
+// Request: client sends address + signature (mock or real).
+message SignInWithEthereumRequest {
+  string address = 1;
+  string signature = 2;
+  string message = 3;
+  string nonce = 4;
+}
+
+message SignInWithEthereumResponse {
+  string jwt = 1;
+  User user = 2;
+  string error_message = 3;
+}
+
+// CRUD and auth.
+message GetUserRequest {
+  string user_id = 1;
+}
+
+message GetUserResponse {
+  User user = 1;
+}
+
+message GetUserByWalletRequest {
+  string wallet_address = 1;
+}
+
+message GetUserByWalletResponse {
+  User user = 1;
+}
+
+message CreateUserRequest {
+  string wallet_address = 1;
+  string email = 2;
+}
+
+message CreateUserResponse {
+  User user = 1;
+  string error_message = 2;
+}
+
+service UserService {
+  rpc SignInWithEthereum(SignInWithEthereumRequest) returns (SignInWithEthereumResponse);
+  rpc GetUser(GetUserRequest) returns (GetUserResponse);
+  rpc GetUserByWallet(GetUserByWalletRequest) returns (GetUserByWalletResponse);
+  rpc CreateUser(CreateUserRequest) returns (CreateUserResponse);
+}

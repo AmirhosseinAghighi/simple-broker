@@ -1,0 +1,9 @@
+#!/bin/sh
+# Pre-commit hook: run make lint. Block commit if lint fails.
+set -e
+echo "Pre-commit: running make lint..."
+if ! make lint; then
+	echo "Pre-commit: lint failed. Commit blocked. Fix errors and try again."
+	exit 1
+fi
+exit 0

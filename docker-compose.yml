@@ -1,0 +1,108 @@
+version: "3.9"
+
+services:
+  nats:
+    image: nats:2-alpine
+    ports:
+      - "4222:4222"
+      - "8222:8222"
+    command: ["--jetstream", "-m", "8222"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8222/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: broker
+      POSTGRES_PASSWORD: broker_secret
+      POSTGRES_DB: brokerage
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U broker -d brokerage"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  api-gateway:
+    build:
+      context: ./server
+      dockerfile: cmd/apigateway/Dockerfile
+    ports:
+      - "8080:8080"
+      - "9090:9090"
+    depends_on:
+      nats: { condition: service_healthy }
+      postgres: { condition: service_healthy }
+    environment:
+      NATS_URL: nats://nats:4222
+      USER_SERVICE_ADDR: user-service:50051
+      ORDER_SERVICE_ADDR: order-service:50052
+      MATCHING_ENGINE_ADDR: matching-engine:50053
+      BLOCKCHAIN_SERVICE_ADDR: blockchain-service:50054
+      NOTIFICATION_SERVICE_ADDR: notification-service:50055
+
+  user-service:
+    build:
+      context: ./server
+      dockerfile: cmd/user/Dockerfile
+    depends_on:
+      nats: { condition: service_healthy }
+      postgres: { condition: service_healthy }
+    environment:
+      NATS_URL: nats://nats:4222
+      DB_DSN: postgres://broker:broker_secret@postgres:5432/brokerage?sslmode=disable
+
+  order-service:
+    build:
+      context: ./server
+      dockerfile: cmd/order/Dockerfile
+    depends_on:
+      nats: { condition: service_healthy }
+      postgres: { condition: service_healthy }
+    environment:
+      NATS_URL: nats://nats:4222
+      MATCHING_ENGINE_ADDR: matching-engine:50053
+      DB_DSN: postgres://broker:broker_secret@postgres:5432/brokerage?sslmode=disable
+
+  matching-engine:
+    build:
+      context: ./server
+      dockerfile: cmd/matching/Dockerfile
+    depends_on:
+      nats: { condition: service_healthy }
+    environment:
+      NATS_URL: nats://nats:4222
+
+  blockchain-service:
+    build:
+      context: ./server
+      dockerfile: cmd/blockchain/Dockerfile
+    volumes:
+      - blockchain_ledger:/data
+    depends_on:
+      nats: { condition: service_healthy }
+    environment:
+      NATS_URL: nats://nats:4222
+      LEDGER_PATH: /data/ledger.json
+
+  notification-service:
+    build:
+      context: ./server
+      dockerfile: cmd/notification/Dockerfile
+    ports:
+      - "8081:8081"
+    depends_on:
+      nats: { condition: service_healthy }
+    environment:
+      NATS_URL: nats://nats:4222
+      WS_PORT: 8081
+
+volumes:
+  postgres_data:
+  blockchain_ledger:

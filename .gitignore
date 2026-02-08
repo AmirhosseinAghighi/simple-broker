@@ -1,0 +1,53 @@
+# Binaries
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+/server/**/bin
+/client/dist
+/client/build
+
+# Go
+/server/vendor
+*.test
+*.out
+coverage.html
+
+# Node
+/client/node_modules
+/client/.env.local
+/client/.env.*.local
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# IDE
+.idea
+.vscode
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Proto generated (optional; some teams commit these)
+# /proto/gen
+
+# Env and secrets
+.env
+.env.*
+!.env.example
+
+# Terraform
+*.tfstate
+*.tfstate.*
+.terraform/
+
+# Logs and temp
+*.log
+tmp/
+temp/

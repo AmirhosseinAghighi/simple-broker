@@ -1,0 +1,45 @@
+syntax = "proto3";
+
+package stockbroker.notification;
+
+option go_package = "github.com/stock-brokerage/proto/gen/go/notification;notification";
+
+// Payload pushed to clients over WebSocket (order status, trade, etc.).
+message OrderStatusUpdate {
+  string order_id = 1;
+  string user_id = 2;
+  string symbol = 3;
+  string status = 4;
+  double filled_quantity = 5;
+  double total_quantity = 6;
+  int64 updated_at = 7;
+}
+
+message TradeNotification {
+  string trade_id = 1;
+  string order_id = 2;
+  string symbol = 3;
+  string side = 4;
+  double quantity = 5;
+  double price = 6;
+  int64 timestamp = 7;
+}
+
+// Notification service: internal gRPC (optional) and WebSocket push.
+// Events are consumed from Message Broker; this proto defines payload shapes.
+message NotifyOrderUpdateRequest {
+  OrderStatusUpdate update = 1;
+}
+
+message NotifyTradeRequest {
+  TradeNotification trade = 1;
+}
+
+message NotifyResponse {
+  bool ok = 1;
+}
+
+service NotificationService {
+  rpc NotifyOrderUpdate(NotifyOrderUpdateRequest) returns (NotifyResponse);
+  rpc NotifyTrade(NotifyTradeRequest) returns (NotifyResponse);
+}
