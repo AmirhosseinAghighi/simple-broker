@@ -15,7 +15,7 @@ docker-compose.yml
 
 - **Internal sync:** gRPC (service-to-service)
 - **Internal async:** NATS Message Broker (e.g. OrderMatched → Blockchain & Notification)
-- **Frontend:** gRPC-Web + WebSockets (live ticker, order status)
+- **Frontend:** HTTP API via Gateway + WebSockets (live trade feed)
 - **Auth:** Mock EIP-4361 (Sign-In with Ethereum), JWT
 
 ## Development
@@ -37,7 +37,7 @@ make proto
 # Run all services
 docker-compose up -d
 
-# Client dev
+# Client dev (proxies API to http://localhost:8080)
 cd client && npm install && npm run dev
 ```
 
@@ -45,7 +45,7 @@ cd client && npm install && npm run dev
 
 | Service           | Role                                      |
 |------------------|-------------------------------------------|
-| API Gateway      | gRPC-Web entry, routing                   |
+| API Gateway      | HTTP reverse proxy (auth, order, orderbook, chain, ws) |
 | User Service     | CRUD, Mock EIP-4361, JWT                  |
 | Order Service    | Validate & store orders                   |
 | Matching Engine  | Price-Time priority matching, publish events |

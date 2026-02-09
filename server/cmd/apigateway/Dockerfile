@@ -8,5 +8,5 @@ RUN CGO_ENABLED=0 go build -o /apigateway ./cmd/apigateway
 FROM alpine:3.19
 RUN apk --no-cache add ca-certificates
 COPY --from=builder /apigateway /apigateway
-EXPOSE 8080 9090
+EXPOSE 8080
 ENTRYPOINT ["/apigateway"]

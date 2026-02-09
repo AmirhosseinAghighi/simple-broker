@@ -35,7 +35,6 @@ services:
       dockerfile: cmd/apigateway/Dockerfile
     ports:
       - "8080:8080"
-      - "9090:9090"
     depends_on:
       nats: { condition: service_healthy }
       postgres: { condition: service_healthy }
@@ -45,7 +44,7 @@ services:
       ORDER_SERVICE_ADDR: order-service:50052
       MATCHING_ENGINE_ADDR: matching-engine:50053
       BLOCKCHAIN_SERVICE_ADDR: blockchain-service:50054
-      NOTIFICATION_SERVICE_ADDR: notification-service:50055
+      NOTIFICATION_SERVICE_ADDR: notification-service:8081
 
   user-service:
     build:
