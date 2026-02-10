@@ -6,12 +6,17 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/nats-io/nats.go"
 	"github.com/stock-brokerage/server/internal/order"
 )
+
+func hasScheme(s string) bool {
+	return strings.HasPrefix(s, "http://") || strings.HasPrefix(s, "https://")
+}
 
 const subjectTradesMatched = "trades.matched"
 
@@ -27,6 +32,12 @@ func main() {
 	defer nc.Drain()
 
 	matchingURL := os.Getenv("MATCHING_ENGINE_URL")
+	if matchingURL == "" {
+		matchingURL = os.Getenv("MATCHING_ENGINE_ADDR")
+		if matchingURL != "" && !hasScheme(matchingURL) {
+			matchingURL = "http://" + matchingURL
+		}
+	}
 	if matchingURL == "" {
 		matchingURL = "http://localhost:50053"
 	}

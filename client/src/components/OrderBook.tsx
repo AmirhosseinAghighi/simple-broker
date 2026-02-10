@@ -36,6 +36,9 @@ export default function OrderBook({ symbol }: Props) {
     <div className="rounded-xl border border-surface-border bg-surface-card p-4">
       <h2 className="mb-3 text-lg font-medium text-white">Order book — {symbol}</h2>
       {error && <p className="text-sm text-accent-red">{error}</p>}
+      {bids.length === 0 && asks.length === 0 && !error && (
+        <p className="py-4 text-center text-gray-500">No orders yet. Place a limit order to see the book.</p>
+      )}
       <div className="grid grid-cols-2 gap-4 text-sm">
         <div>
           <div className="mb-1 flex justify-between text-gray-400">

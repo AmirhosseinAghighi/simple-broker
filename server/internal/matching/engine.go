@@ -305,6 +305,9 @@ func aggregateLevels(orders []*Order, depth int, desc bool) []PriceLevel {
 	if depth > 0 && len(levels) > depth {
 		levels = levels[:depth]
 	}
+	if levels == nil {
+		return []PriceLevel{}
+	}
 	return levels
 }
 

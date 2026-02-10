@@ -226,3 +226,18 @@ func TestLimitBuyDoesNotCrossWhenAskAbovePrice(t *testing.T) {
 		t.Errorf("order should rest pending, got %v", res.Order.Status)
 	}
 }
+
+// TestOrderBookSnapshotEmptyReturnsNonNilSlices ensures empty book returns [] not nil (JSON "[]" not "null").
+func TestOrderBookSnapshotEmptyReturnsNonNilSlices(t *testing.T) {
+	eng := NewEngine()
+	bids, asks, seq := eng.OrderBookSnapshot("AAPL", 10)
+	if bids == nil {
+		t.Error("bids should not be nil when empty")
+	}
+	if asks == nil {
+		t.Error("asks should not be nil when empty")
+	}
+	if seq != 0 {
+		t.Errorf("sequence for new engine should be 0, got %d", seq)
+	}
+}

@@ -66,7 +66,7 @@ services:
       postgres: { condition: service_healthy }
     environment:
       NATS_URL: nats://nats:4222
-      MATCHING_ENGINE_ADDR: matching-engine:50053
+      MATCHING_ENGINE_URL: http://matching-engine:50053
       DB_DSN: postgres://broker:broker_secret@postgres:5432/brokerage?sslmode=disable
 
   matching-engine:

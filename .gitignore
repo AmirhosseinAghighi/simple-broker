@@ -49,5 +49,6 @@ Thumbs.db
 
 # Logs and temp
 *.log
+.pid-*
 tmp/
 temp/
