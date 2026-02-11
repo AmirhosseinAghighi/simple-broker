@@ -47,6 +47,7 @@ func main() {
 	http.Handle("/stock/", proxy(stockURL, "/stock"))
 	http.Handle("/auth/", proxy(userURL, "/auth"))
 	http.Handle("/portfolio", proxy(blockchainURL, "/portfolio"))
+	http.Handle("/portfolio/", proxy(blockchainURL, "/portfolio"))
 	http.Handle("/order", proxy(orderURL, "/order"))
 	http.Handle("/submit", proxy(matchingURL, "/submit"))
 	http.Handle("/cancel", proxy(matchingURL, "/cancel"))

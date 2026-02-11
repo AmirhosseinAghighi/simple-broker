@@ -3,8 +3,10 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"log"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -42,6 +44,17 @@ func main() {
 		matchingURL = "http://localhost:50053"
 	}
 
+	blockchainURL := os.Getenv("BLOCKCHAIN_SERVICE_URL")
+	if blockchainURL == "" {
+		blockchainURL = os.Getenv("BLOCKCHAIN_SERVICE_ADDR")
+		if blockchainURL != "" && !hasScheme(blockchainURL) {
+			blockchainURL = "http://" + blockchainURL
+		}
+	}
+	if blockchainURL == "" {
+		blockchainURL = "http://localhost:50054"
+	}
+
 	http.HandleFunc("/order", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
@@ -62,6 +75,37 @@ func main() {
 		if err := order.ValidateOrder(req.Symbol, req.Side, req.Type, req.Quantity, req.Price); err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
+		}
+		// Sell: ensure user has enough position (cannot sell what they don't have).
+		if strings.EqualFold(req.Side, "sell") {
+			portResp, err := http.Get(blockchainURL + "/portfolio?user_id=" + url.QueryEscape(req.UserID))
+			if err != nil {
+				http.Error(w, "failed to check portfolio: "+err.Error(), http.StatusBadGateway)
+				return
+			}
+			var port struct {
+				Positions []struct {
+					Symbol   string  `json:"symbol"`
+					Quantity float64 `json:"quantity"`
+				} `json:"positions"`
+			}
+			_ = json.NewDecoder(portResp.Body).Decode(&port)
+			portResp.Body.Close()
+			var have float64
+			for _, p := range port.Positions {
+				if p.Symbol == req.Symbol {
+					have = p.Quantity
+					break
+				}
+			}
+			if have < req.Quantity {
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusBadRequest)
+				_ = json.NewEncoder(w).Encode(map[string]string{
+					"error": fmt.Sprintf("insufficient position for %s (have %.2f, need %.2f)", req.Symbol, have, req.Quantity),
+				})
+				return
+			}
 		}
 		orderID := uuid.New().String()
 		body, _ := json.Marshal(map[string]interface{}{

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"log"
 	"net/http"
@@ -10,6 +11,14 @@ import (
 
 	"github.com/stock-brokerage/server/internal/user"
 )
+
+// Default holdings for new users (realistic starter portfolio).
+var defaultPositions = []struct {
+	Symbol   string  `json:"symbol"`
+	Quantity float64 `json:"quantity"`
+}{
+	{"AAPL", 20}, {"GOOG", 10}, {"MSFT", 5}, {"AMZN", 5}, {"META", 3},
+}
 
 func main() {
 	secret := os.Getenv("JWT_SECRET")
@@ -39,7 +48,10 @@ func main() {
 			http.Error(w, "invalid signature or address", http.StatusUnauthorized)
 			return
 		}
-		u, _ := store.Create(req.Address, req.Email)
+		u, created := store.Create(req.Address, req.Email)
+		if created {
+			seedPortfolio(u.ID)
+		}
 		token, err := user.IssueToken(u.ID, u.WalletAddress, secret, 24*time.Hour)
 		if err != nil {
 			http.Error(w, "failed to issue token", http.StatusInternalServerError)
@@ -84,4 +96,31 @@ func main() {
 	}
 	log.Printf("User service listening on %s", port)
 	log.Fatal(http.ListenAndServe(":"+port, nil))
+}
+
+func seedPortfolio(userID string) {
+	addr := os.Getenv("BLOCKCHAIN_SERVICE_ADDR")
+	if addr == "" {
+		addr = os.Getenv("BLOCKCHAIN_SERVICE_URL")
+	}
+	if addr == "" {
+		addr = "http://localhost:50054"
+	}
+	if !strings.HasPrefix(addr, "http") {
+		addr = "http://" + addr
+	}
+	body := map[string]interface{}{
+		"user_id":   userID,
+		"positions": defaultPositions,
+	}
+	raw, _ := json.Marshal(body)
+	resp, err := http.Post(addr+"/portfolio/seed", "application/json", bytes.NewReader(raw))
+	if err != nil {
+		log.Printf("seed portfolio: %v", err)
+		return
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		log.Printf("seed portfolio: status %d", resp.StatusCode)
+	}
 }

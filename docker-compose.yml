@@ -61,9 +61,11 @@ services:
     depends_on:
       nats: { condition: service_healthy }
       postgres: { condition: service_healthy }
+      blockchain-service: { condition: service_started }
     environment:
       NATS_URL: nats://nats:4222
       DB_DSN: postgres://broker:broker_secret@postgres:5432/brokerage?sslmode=disable
+      BLOCKCHAIN_SERVICE_ADDR: http://blockchain-service:50054
 
   order-service:
     build:
@@ -72,9 +74,11 @@ services:
     depends_on:
       nats: { condition: service_healthy }
       postgres: { condition: service_healthy }
+      blockchain-service: { condition: service_started }
     environment:
       NATS_URL: nats://nats:4222
       MATCHING_ENGINE_URL: http://matching-engine:50053
+      BLOCKCHAIN_SERVICE_ADDR: http://blockchain-service:50054
       DB_DSN: postgres://broker:broker_secret@postgres:5432/brokerage?sslmode=disable
 
   matching-engine:
