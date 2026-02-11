@@ -30,15 +30,23 @@ func main() {
 	if notifyAddr == "" {
 		notifyAddr = "localhost:8081"
 	}
+	stockAddr := os.Getenv("STOCK_SERVICE_ADDR")
+	if stockAddr == "" {
+		stockAddr = "localhost:50050"
+	}
 
 	// Ensure scheme for proxy targets
 	userURL := mustParse("http://" + userAddr)
+	stockURL := mustParse("http://" + stockAddr)
 	orderURL := mustParse("http://" + orderAddr)
 	matchingURL := mustParse("http://" + matchingAddr)
 	blockchainURL := mustParse("http://" + blockchainAddr)
 	notifyURL := mustParse("http://" + notifyAddr)
 
+	http.Handle("/stocks", proxy(stockURL, "/stocks"))
+	http.Handle("/stock/", proxy(stockURL, "/stock"))
 	http.Handle("/auth/", proxy(userURL, "/auth"))
+	http.Handle("/portfolio", proxy(blockchainURL, "/portfolio"))
 	http.Handle("/order", proxy(orderURL, "/order"))
 	http.Handle("/submit", proxy(matchingURL, "/submit"))
 	http.Handle("/cancel", proxy(matchingURL, "/cancel"))
@@ -55,15 +63,15 @@ func main() {
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
-		w.Write([]byte(`{"service":"api-gateway","routes":["/auth/sign-in","/auth/me","/order","/orderbook","/submit","/cancel","/chain","/verify","/ws"]}`))
+		w.Write([]byte(`{"service":"api-gateway","routes":["/stocks","/stock/","/auth/sign-in","/auth/me","/order","/orderbook","/chain","/verify","/ws"]}`))
 	})
 
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"
 	}
-	log.Printf("API Gateway listening on %s (user=%s order=%s matching=%s blockchain=%s notify=%s)",
-		port, userAddr, orderAddr, matchingAddr, blockchainAddr, notifyAddr)
+	log.Printf("API Gateway listening on %s (stock=%s user=%s order=%s matching=%s blockchain=%s notify=%s)",
+		port, stockAddr, userAddr, orderAddr, matchingAddr, blockchainAddr, notifyAddr)
 	log.Fatal(http.ListenAndServe(":"+port, nil))
 }
 

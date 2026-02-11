@@ -54,3 +54,34 @@ export async function getChain(from = 0, limit = 50) {
   if (!res.ok) throw new Error(await res.text() || res.statusText)
   return res.json()
 }
+
+export type StockItem = {
+  symbol: string
+  name: string
+  currency: string
+  last_price: number
+  change_24h: number
+  volume_24h: number
+  updated_at: number
+}
+
+export async function getStocks(symbolFilter = ''): Promise<{ stocks: StockItem[]; total_count: number }> {
+  const q = symbolFilter ? `?symbol_filter=${encodeURIComponent(symbolFilter)}` : ''
+  const res = await fetch(`${BASE}/stocks${q}`)
+  if (!res.ok) throw new Error(await res.text() || res.statusText)
+  return res.json()
+}
+
+export async function getStock(symbol: string): Promise<{ stock: StockItem }> {
+  const res = await fetch(`${BASE}/stock/${encodeURIComponent(symbol)}`)
+  if (!res.ok) throw new Error(await res.text() || res.statusText)
+  return res.json()
+}
+
+export type PortfolioPosition = { symbol: string; quantity: number }
+
+export async function getPortfolio(userId: string): Promise<{ user_id: string; positions: PortfolioPosition[] }> {
+  const res = await fetch(`${BASE}/portfolio?user_id=${encodeURIComponent(userId)}`, { headers: getAuthHeaders() })
+  if (!res.ok) throw new Error(await res.text() || res.statusText)
+  return res.json()
+}

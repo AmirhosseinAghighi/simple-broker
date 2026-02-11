@@ -6,10 +6,14 @@ import (
 	"net/http"
 	"os"
 	"strconv"
+	"time"
 
+	"github.com/google/uuid"
 	"github.com/nats-io/nats.go"
 	"github.com/stock-brokerage/server/internal/ledger"
 )
+
+const systemUserID = "system" // ledger "seller" for initial allocations
 
 const subjectTradesMatched = "trades.matched"
 
@@ -121,6 +125,77 @@ func main() {
 		}
 		w.WriteHeader(http.StatusBadRequest)
 		_ = json.NewEncoder(w).Encode(map[string]interface{}{"valid": false, "fail_index": idx})
+	})
+
+	// Portfolio: aggregate positions from ledger (buy - sell per symbol for user_id).
+	http.HandleFunc("/portfolio", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		userID := r.URL.Query().Get("user_id")
+		if userID == "" {
+			http.Error(w, "user_id required", http.StatusBadRequest)
+			return
+		}
+		blocks, _, err := l.GetChain(0, 100000)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		pos := make(map[string]float64)
+		for _, b := range blocks {
+			if b.BuyerUserID == userID {
+				pos[b.Symbol] += b.Quantity
+			}
+			if b.SellerUserID == userID {
+				pos[b.Symbol] -= b.Quantity
+			}
+		}
+		var positions []map[string]interface{}
+		for sym, qty := range pos {
+			if qty > 0 {
+				positions = append(positions, map[string]interface{}{"symbol": sym, "quantity": qty})
+			}
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"user_id": userID, "positions": positions})
+	})
+
+	// Seed initial portfolio for a new user (e.g. default holdings). Seller = "system".
+	http.HandleFunc("/portfolio/seed", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		var req struct {
+			UserID    string `json:"user_id"`
+			Positions []struct {
+				Symbol   string  `json:"symbol"`
+				Quantity float64 `json:"quantity"`
+			} `json:"positions"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			http.Error(w, "bad request: "+err.Error(), http.StatusBadRequest)
+			return
+		}
+		if req.UserID == "" || len(req.Positions) == 0 {
+			http.Error(w, "user_id and positions required", http.StatusBadRequest)
+			return
+		}
+		now := time.Now().UTC().Unix()
+		for _, p := range req.Positions {
+			if p.Symbol == "" || p.Quantity <= 0 {
+				continue
+			}
+			_, _, err := l.Append(uuid.New().String(), p.Symbol, req.UserID, systemUserID, p.Quantity, 0.01, now)
+			if err != nil {
+				http.Error(w, "ledger append: "+err.Error(), http.StatusInternalServerError)
+				return
+			}
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"ok": true, "user_id": req.UserID})
 	})
 
 	port := os.Getenv("PORT")

@@ -7,6 +7,9 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/auth': { target: 'http://localhost:8080', changeOrigin: true },
+      '/stocks': { target: 'http://localhost:8080', changeOrigin: true },
+      '/stock': { target: 'http://localhost:8080', changeOrigin: true },
+      '/portfolio': { target: 'http://localhost:8080', changeOrigin: true },
       '/order': { target: 'http://localhost:8080', changeOrigin: true },
       '/orderbook': { target: 'http://localhost:8080', changeOrigin: true },
       '/submit': { target: 'http://localhost:8080', changeOrigin: true },

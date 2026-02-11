@@ -29,6 +29,13 @@ services:
       timeout: 3s
       retries: 5
 
+  stock-service:
+    build:
+      context: ./server
+      dockerfile: cmd/stock/Dockerfile
+    environment:
+      PORT: 50050
+
   api-gateway:
     build:
       context: ./server
@@ -40,6 +47,7 @@ services:
       postgres: { condition: service_healthy }
     environment:
       NATS_URL: nats://nats:4222
+      STOCK_SERVICE_ADDR: stock-service:50050
       USER_SERVICE_ADDR: user-service:50051
       ORDER_SERVICE_ADDR: order-service:50052
       MATCHING_ENGINE_ADDR: matching-engine:50053
